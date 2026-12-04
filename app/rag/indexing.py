@@ -1,7 +1,29 @@
-from llama_index.core import VectorStoreIndex
-from app.rag.embeddings import configure_embeddings
+from llama_index.core import StorageContext, VectorStoreIndex
+
+from app.rag.qdrant_store import configure_qdrant
 
 
 def create_vector_index(nodes):
-    configure_embeddings()
-    return VectorStoreIndex(nodes, show_progress=True)
+    vector_store = configure_qdrant()
+
+    storage_context = StorageContext.from_defaults(
+        vector_store=vector_store
+    )
+
+    index = VectorStoreIndex(
+        nodes,
+        storage_context=storage_context,
+        show_progress=True
+    )
+
+    return index
+
+    
+def load_existing_index():
+    vector_store = configure_qdrant()
+
+    index = VectorStoreIndex.from_vector_store(
+        vector_store=vector_store
+    )
+
+    return index

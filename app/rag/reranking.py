@@ -1,11 +1,21 @@
+from llama_index.core.postprocessor import SentenceTransformerRerank
 
-def prepare_reranking_candidates(results):
-    """Prepare retrieval results for a future actual reranker; this does not rerank."""
-    return [
-        {
-            "text": result.text,
-            "metadata": result.metadata,
-            "retrieval_score": result.score,
-        }
-        for result in results
-    ]
+
+def rerank_chunks(
+    query: str,
+    results: list,
+    top_n: int = 3,
+):
+    reranker = SentenceTransformerRerank(
+        model="cross-encoder/ms-marco-MiniLM-L-2-v2",
+        top_n=top_n,
+        device="cpu",
+        keep_retrieval_score=True,
+    )
+
+    reranked_results = reranker.postprocess_nodes(
+        results,
+        query_str=query,
+    )
+
+    return reranked_results

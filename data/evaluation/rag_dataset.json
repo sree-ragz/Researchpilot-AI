@@ -1,0 +1,14 @@
+[
+    {
+        "question": "What are the major challenges in EV adoption?",
+        "ground_truth": "High battery costs, limited charging infrastructure and range anxiety."
+    },
+    {
+        "question": "Why is charging infrastructure important?",
+        "ground_truth": "Charging infrastructure makes EV charging accessible and convenient."
+    },
+    {
+        "question": "What are the environmental concerns of battery production?",
+        "ground_truth": "Battery production involves raw material extraction, energy consumption and environmental impacts."
+    }
+]
