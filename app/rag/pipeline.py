@@ -1,27 +1,47 @@
-from app.rag.retrieval import retrieve_chunks
+from app.rag.advanced_retrieval import retrieve_and_rerank
+from app.rag.context_builder import build_context
 from app.rag.generation import generate_answer
+from app.schemas.evidence import RAGResponse, SourceReference
 
 
-def answer_from_documents(index, question: str, top_k: int = 3):
-    results = retrieve_chunks(index, question, top_k=top_k)
-    context_parts = []
+def answer_from_documents(
+    index,
+    question: str,
+    candidate_count: int = 10,
+    final_count: int = 3,
+) -> RAGResponse:
 
-    for i, result in enumerate(results, start=1):
-        source = result.metadata.get("file_name", "Unknown source")
-        context_parts.append(f"Source {i}: {source}\n\nContent:\n{result.text}")
+    # 1. Retrieve and rerank
+    results = retrieve_and_rerank(
+        index=index,
+        query=question,
+        candidate_count=candidate_count,
+        final_count=final_count,
+    )
 
-    context = "\n\n".join(context_parts)
-    answer = generate_answer(context=context, question=question)
+    # 2. Handle no results
+    if not results:
+        return RAGResponse(
+            question=question,
+            answer="I couldn't find relevant information in the uploaded documents.",
+            sources=[],
+        )
 
-    return {
-        "question": question,
-        "answer": answer,
-        "sources": [
-            {
-                "source": result.metadata.get("file_name", "Unknown source"),
-                "content": result.text,
-                "score": result.score,
-            }
-            for result in results
+    # 3. Build context and source references
+    context, sources = build_context(results)
+
+    # 4. Generate answer using Gemini
+    answer = generate_answer(
+        context=context,
+        question=question,
+    )
+
+    # 5. Return structured response
+    return RAGResponse(
+        question=question,
+        answer=answer,
+        sources=[
+            SourceReference(**source)
+            for source in sources
         ],
-    }
+    )
